@@ -78,38 +78,68 @@ WOMPI_WEBHOOK_PATH=webhooks/wompi
 
 ### Crear enlace de pago
 
+El constructor de enlaces sabe cómo pide el API de Wompi un enlace: los nombres que lee, las
+reglas que impone y la forma del payload. La aplicación solo dice de qué se trata el enlace.
+
 ```php
 use Rmirandasv\Wompi\Facades\Wompi;
 
-$response = Wompi::createPaymentLink([
-    'identificadorEnlaceComercio' => 'ORDER-' . $order->uuid,   // tu id de orden
-    'nombreProducto' => 'Camisa azul',
-    'monto' => 25.50,
-    'formaPago' => [
-        'permitirTarjetaCreditoDebido' => true,
-        'permitirPagoConPuntoAgricola' => true,
-        'permitirPagoEnCuotasAgricola' => false,
-    ],
-    'configuracion' => [
-        'urlRedirect' => route('payment.return'),
-        'urlRetorno' => route('cart.index'),
-        'urlWebhook' => route('wompi.webhook'),
-        'emailsNotificacion' => 'pagos@tiapp.com',
-        'notificarTransaccionCliente' => true,
-    ],
-]);
+$link = Wompi::paymentLink()
+    ->amount(25.50)
+    ->reference('ORDER-' . $order->uuid)   // tu id de orden
+    ->productName('Camisa azul')
+    ->redirectsTo(route('payment.return'))
+    ->notifiesTo(route('wompi.webhook'))
+    ->withData('order_uuid', $order->uuid)
+    ->create();
 
-return redirect($response->urlEnlace);
+return redirect($link->url);
 ```
 
-El `identificadorEnlaceComercio` es tu **clave idempotente**: úsalo para relacionar el webhook con tu orden.
+Las **formas de pago** que acepta el enlace salen de la configuración del paquete
+(`wompi.payment_link.forms`), y se pueden cambiar en la petición:
 
-También puedes usar el DTO, que valida los datos antes de llamar al API:
+```php
+use Rmirandasv\Wompi\Enums\FormaPagoEnlace;
+
+$link = Wompi::paymentLink()
+    ->amount(25.50)
+    ->reference('ORDER-' . $order->uuid)
+    ->productName('Camisa azul')
+    ->notifiesTo(route('wompi.webhook'))
+    ->acceptsForms(
+        FormaPagoEnlace::TARJETA_CREDITO_DEBITO->value,
+        FormaPagoEnlace::PUNTO_AGRICOLA->value,
+    )
+    ->create();
+```
+
+El constructor comprueba lo que el API de Wompi rechaza: un enlace sin ninguna forma de pago
+habilitada, y un enlace que dice cómo se comporta sin decir cómo se avisa de la transacción.
+
+El `reference` es tu **clave idempotente**: úsalo para relacionar el webhook con tu orden.
+
+Si prefieres el payload crudo, el DTO sigue disponible, y valida los datos antes de llamar
+al API:
 
 ```php
 use Rmirandasv\Wompi\DTOs\Requests\PaymentLinkRequestDTO;
 
 $response = Wompi::createPaymentLink(PaymentLinkRequestDTO::fromArray([...]));
+```
+
+Y si una tienda tiene una cuenta de Wompi por método de pago, el cliente se construye con
+las credenciales de ese método:
+
+```php
+$client = Wompi::withCredentialsFrom($method->credentials);
+
+$link = $client->paymentLink()
+    ->amount(25.50)
+    ->reference('ORDER-' . $order->uuid)
+    ->productName('Camisa azul')
+    ->notifiesTo(route('wompi.webhook'))
+    ->create();
 ```
 
 ### Transacción 3DS

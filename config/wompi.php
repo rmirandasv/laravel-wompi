@@ -84,6 +84,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Payment Links
+    |--------------------------------------------------------------------------
+    |
+    | The forms of payment that a payment link accepts. The names are the ones
+    | of the "Rmirandasv\Wompi\Enums\FormaPagoEnlace" enum, and at least one
+    | of them has to be enabled: Wompi refuses a link whose forms are all
+    | disabled.
+    |
+    | "tarjeta_credito_debito"  Credit or debit card
+    | "punto_agricola"          Payment with the points of Banco Agrícola
+    | "cuotas_agricola"         Payment in installments with Banco Agrícola
+    | "bitcoin"                 Payment with bitcoin
+    | "quick_pay"               Payment with Quick Pay
+    |
+    */
+    'payment_link' => [
+        'forms' => [
+            'tarjeta_credito_debito',
+            'punto_agricola',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Webhook
     |--------------------------------------------------------------------------
     |

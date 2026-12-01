@@ -17,6 +17,7 @@ use Rmirandasv\Wompi\DTOs\Responses\RecurringPaymentLinkResponseDTO;
 use Rmirandasv\Wompi\DTOs\Responses\TokenizedCardResponseDTO;
 use Rmirandasv\Wompi\DTOs\Responses\TransactionDetailDTO;
 use Rmirandasv\Wompi\DTOs\Responses\TransactionResponseDTO;
+use Rmirandasv\Wompi\PaymentLinks\PaymentLinkBuilder;
 use Rmirandasv\Wompi\Webhooks\WompiWebhook;
 
 /**
@@ -30,6 +31,33 @@ interface WompiClientInterface
     // ---------------------------------------------------------------------
     // Payment links
     // ---------------------------------------------------------------------
+
+    /**
+     * Build a payment link.
+     *
+     * The builder owns the shape of the request and the rules that the API
+     * of Wompi enforces, so the caller only says what the link is about.
+     */
+    public function paymentLink(): PaymentLinkBuilder;
+
+    /**
+     * Build a client with other credentials.
+     *
+     * A store can have one account of Wompi per method of payment, so the
+     * link of a payment and the redirect that comes back have to be signed
+     * with the credentials of that method.
+     */
+    public function withCredentials(?string $clientId, ?string $clientSecret): self;
+
+    /**
+     * Build a client with the credentials of a store.
+     *
+     * The credentials of a store are an array with the client id and the
+     * client secret of the application of Wompi.
+     *
+     * @param  array<string, mixed>|null  $credentials
+     */
+    public function withCredentialsFrom(?array $credentials): self;
 
     /**
      * Create a payment link.
