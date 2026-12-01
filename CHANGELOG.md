@@ -1,3 +1,8 @@
+## <small>2.0.1 (2026-12-01)</small>
+
+* Merge pull request #9 from rmirandasv/fix/dtos-empty-collections ([c17924a](https://github.com/rmirandasv/laravel-wompi/commit/c17924a)), closes [#9](https://github.com/rmirandasv/laravel-wompi/issues/9)
+* fix(dtos): stop sending the empty collections that Wompi refuses ([5583241](https://github.com/rmirandasv/laravel-wompi/commit/5583241))
+
 ## 2.0.0 (2026-11-18)
 
 * build: upgrade semantic-release to v25 and the release workflow to Node 22 ([b27e984](https://github.com/rmirandasv/laravel-wompi/commit/b27e984))
