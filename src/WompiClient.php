@@ -21,6 +21,7 @@ use Rmirandasv\Wompi\DTOs\Responses\TransactionResponseDTO;
 use Rmirandasv\Wompi\Exceptions\ConfigurationException;
 use Rmirandasv\Wompi\Http\WompiAuthenticator;
 use Rmirandasv\Wompi\Http\WompiTransport;
+use Rmirandasv\Wompi\PaymentLinks\PaymentLinkBuilder;
 use Rmirandasv\Wompi\Support\PayloadNormalizer;
 use Rmirandasv\Wompi\Webhooks\WompiWebhook;
 use Rmirandasv\Wompi\Webhooks\WompiWebhookHandler;
@@ -97,6 +98,59 @@ class WompiClient implements WompiClientInterface
             cacheStore: config('wompi.token_cache.store'),
             ttlMargin: (int) config('wompi.token_cache.ttl_margin', 60),
         );
+    }
+
+    /**
+     * Build a client with other credentials.
+     *
+     * A store can have one account of Wompi per method of payment, so the
+     * link of a payment and the redirect that comes back have to be signed
+     * with the credentials of that method and not with the ones of the
+     * application.
+     */
+    public function withCredentials(?string $clientId, ?string $clientSecret): self
+    {
+        return new self(
+            apiUrl: $this->apiUrl,
+            authUrl: $this->authUrl,
+            audience: $this->audience,
+            clientId: $clientId ?? $this->clientId,
+            clientSecret: $clientSecret ?? $this->clientSecret,
+            timeout: $this->timeout,
+            connectTimeout: $this->connectTimeout,
+            retry: $this->retry,
+            logPayloads: $this->logPayloads,
+            cacheStore: $this->cacheStore,
+            ttlMargin: $this->ttlMargin,
+        );
+    }
+
+    /**
+     * Build a client with the credentials of a store.
+     *
+     * The credentials of a store are an array with the client id and the
+     * client secret of the application of Wompi. When the array does not
+     * carry them, the credentials of the application are used.
+     *
+     * @param  array<string, mixed>|null  $credentials
+     */
+    public function withCredentialsFrom(?array $credentials): self
+    {
+        $clientId = $credentials['client_id'] ?? null;
+        $clientSecret = $credentials['client_secret'] ?? null;
+
+        return $this->withCredentials(
+            is_string($clientId) && $clientId !== '' ? $clientId : null,
+            is_string($clientSecret) && $clientSecret !== '' ? $clientSecret : null,
+        );
+    }
+
+    /**
+     * Build a payment link.
+     */
+    public function paymentLink(): PaymentLinkBuilder
+    {
+        return new PaymentLinkBuilder($this);
     }
 
     // -----------------------------------------------------------------

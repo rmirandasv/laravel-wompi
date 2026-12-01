@@ -5,6 +5,9 @@ namespace Rmirandasv\Wompi\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * @method static \Rmirandasv\Wompi\PaymentLinks\PaymentLinkBuilder paymentLink() Build a payment link
+ * @method static \Rmirandasv\Wompi\Contracts\WompiClientInterface withCredentials(?string $clientId, ?string $clientSecret) Build a client with other credentials
+ * @method static \Rmirandasv\Wompi\Contracts\WompiClientInterface withCredentialsFrom(?array $credentials) Build a client with the credentials of a store
  * @method static \Rmirandasv\Wompi\DTOs\Responses\PaymentLinkResponseDTO createPaymentLink(array|\Rmirandasv\Wompi\DTOs\Requests\PaymentLinkRequestDTO $data) Create a payment link (Enlace de Pago)
  * @method static \Rmirandasv\Wompi\DTOs\Responses\PagedResultDTO listPaymentLinks(array $filters = []) List the payment links of the account
  * @method static \Rmirandasv\Wompi\DTOs\Responses\PaymentLinkResponseDTO getPaymentLink(int|string $id) Get a payment link by its id
