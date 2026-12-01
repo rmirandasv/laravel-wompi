@@ -72,7 +72,7 @@ class RecurringPaymentLinkRequestDTO
      */
     public function toArray(): array
     {
-        return self::withoutNulls([
+        return self::withoutEmpties([
             'diaDePago' => $this->diaDePago,
             'nombre' => $this->nombre,
             'monto' => $this->monto,

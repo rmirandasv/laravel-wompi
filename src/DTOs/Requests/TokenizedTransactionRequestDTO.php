@@ -75,7 +75,7 @@ class TokenizedTransactionRequestDTO
      */
     public function toArray(): array
     {
-        return self::withoutNulls([
+        return self::withoutEmpties([
             'monto' => $this->monto,
             'tokenTarjeta' => $this->tokenTarjeta,
             'emailCliente' => $this->emailCliente,

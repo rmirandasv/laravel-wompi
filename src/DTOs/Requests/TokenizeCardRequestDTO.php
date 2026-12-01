@@ -81,7 +81,7 @@ class TokenizeCardRequestDTO
      */
     public function toArray(): array
     {
-        return self::withoutNulls([
+        return self::withoutEmpties([
             'numeroTarjeta' => $this->numeroTarjeta,
             'cvv' => $this->cvv,
             'mesVencimiento' => $this->mesVencimiento,

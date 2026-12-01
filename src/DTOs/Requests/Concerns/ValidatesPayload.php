@@ -126,13 +126,23 @@ trait ValidatesPayload
     }
 
     /**
-     * Drop the keys whose value is null, so optional fields are not sent.
+     * Drop the keys whose value is null or an empty collection.
+     *
+     * Wompi reads the collections of a payload as an object and refuses an
+     * empty array with a 400:
+     *
+     *     Cannot deserialize the current JSON array (e.g. [1,2,3]) into type
+     *     'Wompi.WebApi.Models.EnlacePago.EnlaceVigencia' because the type
+     *     requires a JSON object
+     *
+     * So an optional collection that the caller did not fill is left out of
+     * the request instead of traveling as an empty array.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    protected static function withoutNulls(array $data): array
+    protected static function withoutEmpties(array $data): array
     {
-        return array_filter($data, static fn ($value) => $value !== null);
+        return array_filter($data, static fn ($value) => $value !== null && $value !== []);
     }
 }

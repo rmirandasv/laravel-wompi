@@ -140,6 +140,6 @@ class PaymentLinkRequestDTO
             'idAplicativo' => $this->idAplicativo,
         ], $this->extraData);
 
-        return self::withoutNulls($payload);
+        return self::withoutEmpties($payload);
     }
 }

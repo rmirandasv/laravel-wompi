@@ -144,7 +144,7 @@ class Transaction3DSRequestDTO
      */
     public function toArray(): array
     {
-        return self::withoutNulls([
+        return self::withoutEmpties([
             'monto' => $this->monto,
             'tarjetaCreditoDebido' => $this->tarjetaCreditoDebido,
             'urlRedirect' => $this->urlRedirect,

@@ -93,6 +93,23 @@ describe('Request DTO validation', function () {
                 ->and($payload['monto'])->toBe(100.00);
         });
 
+        it('leaves the collections the caller did not fill out of the payload', function () {
+            $dto = new PaymentLinkRequestDTO(
+                monto: 100.00,
+                identificadorEnlaceComercio: 'ORDER-1',
+                nombreProducto: 'Test',
+                formaPago: ['permitirTarjetaCreditoDebido' => true],
+            );
+
+            $payload = $dto->toArray();
+
+            expect($payload)->toHaveKey('formaPago')
+                ->and($payload)->not->toHaveKey('vigencia')
+                ->and($payload)->not->toHaveKey('infoProducto')
+                ->and($payload)->not->toHaveKey('limitesDeUso')
+                ->and($payload)->not->toHaveKey('datosAdicionales');
+        });
+
         it('keeps unknown fields as extra data', function () {
             $dto = PaymentLinkRequestDTO::fromArray([
                 'identificadorEnlaceComercio' => 'ORDER-1',
