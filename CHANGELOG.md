@@ -1,3 +1,8 @@
+## 2.1.0 (2026-12-01)
+
+* Merge pull request #10 from rmirandasv/feat/payment-links-builder ([8448bdd](https://github.com/rmirandasv/laravel-wompi/commit/8448bdd)), closes [#10](https://github.com/rmirandasv/laravel-wompi/issues/10)
+* feat(payment-links): build the links of Wompi without knowing the names the API reads ([52a542e](https://github.com/rmirandasv/laravel-wompi/commit/52a542e))
+
 ## <small>2.0.1 (2026-12-01)</small>
 
 * Merge pull request #9 from rmirandasv/fix/dtos-empty-collections ([c17924a](https://github.com/rmirandasv/laravel-wompi/commit/c17924a)), closes [#9](https://github.com/rmirandasv/laravel-wompi/issues/9)
