@@ -19,9 +19,12 @@ use Rmirandasv\Wompi\DTOs\Responses\TokenizedCardResponseDTO;
 use Rmirandasv\Wompi\DTOs\Responses\TransactionDetailDTO;
 use Rmirandasv\Wompi\DTOs\Responses\TransactionResponseDTO;
 use Rmirandasv\Wompi\Exceptions\ConfigurationException;
+use Rmirandasv\Wompi\Exceptions\WompiApiException;
 use Rmirandasv\Wompi\Http\WompiAuthenticator;
 use Rmirandasv\Wompi\Http\WompiTransport;
 use Rmirandasv\Wompi\PaymentLinks\PaymentLinkBuilder;
+use Rmirandasv\Wompi\PaymentLinks\PaymentLinkMerger;
+use Rmirandasv\Wompi\PaymentLinks\RecurringPaymentLinkMerger;
 use Rmirandasv\Wompi\Support\PayloadNormalizer;
 use Rmirandasv\Wompi\Webhooks\WompiWebhook;
 use Rmirandasv\Wompi\Webhooks\WompiWebhookHandler;
@@ -153,6 +156,31 @@ class WompiClient implements WompiClientInterface
         return new PaymentLinkBuilder($this);
     }
 
+    /**
+     * The current state of a recurring payment link.
+     *
+     * The endpoint that reads one link by id is not available for every
+     * account, so the list is used when it is not.
+     *
+     * @return array<string, mixed>
+     */
+    private function currentRecurringPaymentLink(string $id): array
+    {
+        try {
+            return $this->transport->get("EnlacePagoRecurrente/{$id}");
+        } catch (WompiApiException $e) {
+            $list = new PagedResultDTO($this->transport->get('EnlacePagoRecurrente'));
+
+            foreach ($list->items() as $item) {
+                if ((string) ($item['id'] ?? '') === $id) {
+                    return $item;
+                }
+            }
+
+            throw $e;
+        }
+    }
+
     // -----------------------------------------------------------------
     // Payment links
     // -----------------------------------------------------------------
@@ -178,7 +206,16 @@ class WompiClient implements WompiClientInterface
     {
         $payload = $data instanceof PaymentLinkRequestDTO ? $data->toArray() : $data;
 
-        return new PaymentLinkResponseDTO($this->transport->put("EnlacePago/{$id}", $payload));
+        // Wompi replaces the whole link when it updates it, so the current
+        // state is read first and the changes are laid over it. Otherwise a
+        // partial update would erase the amount, the webhook and the forms
+        // of payment of the link.
+        $merged = PaymentLinkMerger::merge(
+            $this->transport->get("EnlacePago/{$id}"),
+            $payload,
+        );
+
+        return new PaymentLinkResponseDTO($this->transport->put("EnlacePago/{$id}", $merged));
     }
 
     public function activatePaymentLink(int|string $id): PaymentLinkResponseDTO
@@ -298,7 +335,15 @@ class WompiClient implements WompiClientInterface
 
     public function updateRecurringPaymentLink(string $id, array $data): RecurringPaymentLinkResponseDTO
     {
-        return new RecurringPaymentLinkResponseDTO($this->transport->put("EnlacePagoRecurrente/{$id}", $data));
+        // Wompi replaces the recurring link when it updates it and refuses a
+        // body without amount and without name, so the current state is read
+        // first and the changes are laid over it.
+        $merged = RecurringPaymentLinkMerger::merge(
+            $this->currentRecurringPaymentLink($id),
+            $data,
+        );
+
+        return new RecurringPaymentLinkResponseDTO($this->transport->put("EnlacePagoRecurrente/{$id}", $merged));
     }
 
     public function deactivateRecurringPaymentLink(string $id): RecurringPaymentLinkResponseDTO
