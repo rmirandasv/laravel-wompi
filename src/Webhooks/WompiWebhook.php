@@ -153,10 +153,23 @@ final class WompiWebhook
      *
      * A transaction is only successful when it was approved *and* it was a
      * real charge.
+     *
+     * A business in development mode makes Wompi mark every transaction with
+     * "EsProductiva: false", because no money was really charged. The
+     * "wompi.payment.require_productive_transaction" option decides whether
+     * those test transactions count as successful payments.
      */
     public function isSuccessful(): bool
     {
-        return $this->isApproved() && $this->isProduction();
+        if (! $this->isApproved()) {
+            return false;
+        }
+
+        if (! (bool) config('wompi.payment.require_productive_transaction', true)) {
+            return true;
+        }
+
+        return $this->isProduction();
     }
 
     /**

@@ -108,6 +108,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Successful Payments
+    |--------------------------------------------------------------------------
+    |
+    | A payment is successful when it was approved AND it was a real charge.
+    | Wompi marks a transaction with "EsProductiva: false" when the business
+    | is in development mode, because no money was really charged, so the
+    | package never reports a test transaction as a successful payment.
+    |
+    | That is the safe behavior for production, but it means that a store
+    | testing with a sandbox account never sees its orders marked as paid.
+    | Setting this to false makes an approved transaction count as a
+    | successful payment even when it was a test, so the same code works in
+    | the sandbox and in production.
+    |
+    | WOMPI_REQUIRE_PRODUCTIVE_TRANSACTION=false
+    |
+    */
+    'payment' => [
+        'require_productive_transaction' => (bool) env('WOMPI_REQUIRE_PRODUCTIVE_TRANSACTION', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Webhook
     |--------------------------------------------------------------------------
     |
