@@ -1,3 +1,11 @@
+## 2.2.0 (2026-12-03)
+
+* Merge pull request #11 from rmirandasv/fix/payment-link-updates ([b4c2c29](https://github.com/rmirandasv/laravel-wompi/commit/b4c2c29)), closes [#11](https://github.com/rmirandasv/laravel-wompi/issues/11)
+* docs: explain the updates, the test transactions and the private IP ([35d9a35](https://github.com/rmirandasv/laravel-wompi/commit/35d9a35))
+* feat(config): let a test transaction count as a successful payment ([bbc6d73](https://github.com/rmirandasv/laravel-wompi/commit/bbc6d73))
+* fix(http): send the file of an upload with its name ([105c13f](https://github.com/rmirandasv/laravel-wompi/commit/105c13f))
+* fix(payment-links): keep the fields that an update does not change ([d3bb6b7](https://github.com/rmirandasv/laravel-wompi/commit/d3bb6b7))
+
 ## 2.1.0 (2026-12-01)
 
 * Merge pull request #10 from rmirandasv/feat/payment-links-builder ([8448bdd](https://github.com/rmirandasv/laravel-wompi/commit/8448bdd)), closes [#10](https://github.com/rmirandasv/laravel-wompi/issues/10)
