@@ -58,6 +58,9 @@ function wompi_path_matches(string $template, string $actual): bool
 /**
  * Run a client method against a fake API and return the recorded request.
  *
+ * The last request is returned because a method that reads before it writes
+ * (an update, for example) ends with the call that matters.
+ *
  * @return array{verb: string, path: string, query: string, body: array, headers: array}
  */
 function wompi_record(callable $call): array
@@ -74,9 +77,11 @@ function wompi_record(callable $call): array
 
     $call($client);
 
+    $recorded = null;
+
     foreach (Http::recorded() as [$request, $response]) {
         if (str_starts_with($request->url(), 'https://api.wompi.sv/')) {
-            return [
+            $recorded = [
                 'verb' => $request->method(),
                 'path' => (string) parse_url($request->url(), PHP_URL_PATH),
                 'query' => $request->url(),
@@ -86,7 +91,11 @@ function wompi_record(callable $call): array
         }
     }
 
-    throw new RuntimeException('No request was recorded against the Wompi API.');
+    if ($recorded === null) {
+        throw new RuntimeException('No request was recorded against the Wompi API.');
+    }
+
+    return $recorded;
 }
 
 /**

@@ -72,7 +72,27 @@ WOMPI_RETRY=2
 WOMPI_TOKEN_TTL_MARGIN=60
 WOMPI_LOG_PAYLOADS=false
 WOMPI_WEBHOOK_PATH=webhooks/wompi
+WOMPI_REQUIRE_PRODUCTIVE_TRANSACTION=true
 ```
+
+#### `WOMPI_REQUIRE_PRODUCTIVE_TRANSACTION`
+
+Un pago se considera exitoso cuando fue **aprobado** y **real**. Wompi marca toda transacción
+de un negocio en modo desarrollo con `EsProductiva: false`, porque no se cobró nada de verdad.
+
+Eso es lo correcto en producción, pero significa que una tienda que prueba con una cuenta de
+sandbox nunca ve sus órdenes pagadas. Con esta opción en `false`, una transacción aprobada
+cuenta como pago exitoso aunque sea de prueba, y el mismo código funciona en el sandbox y en
+producción:
+
+```env
+# Solo mientras integras con una cuenta en modo de pruebas.
+WOMPI_REQUIRE_PRODUCTIVE_TRANSACTION=false
+```
+
+> [!WARNING]
+> Actívalo únicamente en desarrollo. En producción, una transacción de prueba nunca debe marcar
+> una orden como pagada.
 
 ## 🚀 Uso
 
@@ -141,6 +161,30 @@ $link = $client->paymentLink()
     ->notifiesTo(route('wompi.webhook'))
     ->create();
 ```
+
+### Actualizar un enlace de pago
+
+Wompi **reemplaza** el enlace cuando lo actualiza: un cuerpo que no lleva todos los campos borra
+los que faltan. El paquete lee el estado actual del enlace y aplica encima los cambios, así que
+actualizar un campo no destruye el resto:
+
+```php
+// Solo cambia el nombre: el monto, el webhook y las formas de pago siguen igual.
+Wompi::updatePaymentLink($linkId, ['nombreProducto' => 'Camisa azul']);
+```
+
+Para cambiar las formas de pago se usan los mismos nombres del enum:
+
+```php
+Wompi::updatePaymentLink($linkId, [
+    'formaPago' => [
+        FormaPagoEnlace::TARJETA_CREDITO_DEBITO->apiName() => true,
+        FormaPagoEnlace::PUNTO_AGRICOLA->apiName() => false,
+    ],
+]);
+```
+
+Los enlaces recurrentes se actualizan igual, con `updateRecurringPaymentLink()`.
 
 ### Transacción 3DS
 
@@ -298,6 +342,11 @@ $event->webhook->isTestTransaction();  // fue una prueba
 ```
 
 `isSuccessful` **nunca** es `true` para una transacción de prueba, así que una orden nunca se marca como pagada por un cobro que no ocurrió.
+
+> [!NOTE]
+> Con una cuenta en modo de pruebas eso significa que `isSuccessful` siempre es `false`. Si
+> quieres que tu orden se marque como pagada mientras integras, activa
+> `WOMPI_REQUIRE_PRODUCTIVE_TRANSACTION=false` (ver [Configuración](#configuración)).
 
 ### Normalización del payload
 
@@ -468,6 +517,45 @@ El paquete viene testeado con [PEST PHP](https://pestphp.com). Consulta [TESTING
 composer test
 composer test:coverage
 ```
+
+## 🩺 Problemas frecuentes
+
+### Wompi responde `403 Forbidden` al crear un enlace de pago
+
+El gateway de Wompi (Azure Application Gateway) **rechaza los payloads que contienen una IP
+privada**. Si tu `APP_URL` es `http://127.0.0.1:8000` o `http://192.168.x.x`, el enlace de
+pago falla con un 403 y un HTML de Azure en el cuerpo.
+
+Usa el dominio con el que la aplicación es accesible desde internet:
+
+```php
+// app/Providers/AppServiceProvider.php
+public function boot(): void
+{
+    URL::forceRootUrl(config('app.url'));
+}
+```
+
+### `createTransaction3DS()` responde `400: El aplicativo debe estar productivo`
+
+La API de Wompi no permite transacciones 3DS con un aplicativo en modo desarrollo. Es una
+restricción de Wompi, no del paquete. Para probar en sandbox usa el flujo del enlace de pago o
+el cargo tokenizado.
+
+### `createRecurringPaymentLink()` responde `403`
+
+El servicio de suscripciones tiene que estar habilitado para el negocio: hay que solicitarlo al
+soporte de Wompi.
+
+### `getAplicativoById()`, `getAccount()` o `getDailyTransactionStats()` responden `403`
+
+Estos endpoints no están habilitados para todas las cuentas. El resto de la API funciona con
+normalidad.
+
+### `updatePaymentLink()` responde `400: El identificador único del enlace de pago es requerido`
+
+Ese error es de una versión anterior del paquete, que enviaba el cuerpo sin combinarlo con el
+estado actual del enlace. La versión actual lee el enlace antes de actualizarlo.
 
 ## 📖 Documentación oficial
 

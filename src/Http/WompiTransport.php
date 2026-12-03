@@ -86,7 +86,7 @@ class WompiTransport
         $pending = $this->pending();
 
         foreach ($files as $field => $path) {
-            $pending = $pending->attach($field, $path);
+            $pending = $pending->attach($field, $this->fileContents($path), $this->fileName($path));
         }
 
         $response = $pending->post($this->url($endpoint, $query), $body);
@@ -94,6 +94,44 @@ class WompiTransport
         $this->assertSuccessful($response, 'POST', $endpoint);
 
         return $this->json($response);
+    }
+
+    /**
+     * The contents of the file that travels in the request.
+     *
+     * A local file travels as a stream, so the API receives a file and not a
+     * plain field. Wompi refuses a plain field with "La imagen es requerida".
+     */
+    private function fileContents(string $path): mixed
+    {
+        if ($this->isLocalFile($path)) {
+            $handle = fopen($path, 'r');
+
+            if ($handle !== false) {
+                return $handle;
+            }
+        }
+
+        return $path;
+    }
+
+    /**
+     * The name the file travels with.
+     *
+     * Without a name the API receives the contents of the file as a plain
+     * field and refuses it.
+     */
+    private function fileName(string $path): ?string
+    {
+        return $this->isLocalFile($path) ? basename($path) : null;
+    }
+
+    /**
+     * Whether the path points to a file that can be read.
+     */
+    private function isLocalFile(string $path): bool
+    {
+        return $path !== '' && is_file($path) && is_readable($path);
     }
 
     /**
